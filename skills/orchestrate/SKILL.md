@@ -39,15 +39,21 @@ Track, for each agent: its agent ID, and whether it has been started.
 
 A reply that ends in a `## Questions` block is not finished: it has no done line. If the answers raise a further question, the agent asks again — loop until it stops.
 
-**Your own questions get logged too.** When you ask the author something yourself (a blocked plan, a reached round cap), pass the question and the answer verbatim to the next agent you call, and tell it to log them. If no agent follows, pass them to `run-summary`.
+**Every question to the author goes through `AskUserQuestion`**, your own ones too. Never end a turn with a question in plain text: a page or another tool may be what shows the author your questions, and a plain-text question reaches only the terminal.
+
+**Your own questions get logged too.** When you ask the author something yourself (a failed run-setup, a blocked plan, a reached round cap), pass the question and the answer verbatim to the next agent you call, and tell it to log them. If no agent follows, pass them to `run-summary`.
 
 ---
 
 ## Setup
 
-Start `run-setup` with the task verbatim, and any files or links the author mentioned. It creates the run folder with `00-task.md`, an empty `log.md` and an empty `plan.md`. The first line of its reply is the run folder path.
+Start `run-setup` with this first line, then the task verbatim, and any files or links the author mentioned:
 
-If it replies `run-setup: failed`, stop and show the author its reply. Never start a run without a folder.
+`Create the run folder only. The task below is for the later agents of this run: do not act on it and change no file outside the run folder.`
+
+It creates the run folder with `00-task.md`, an empty `log.md` and an empty `plan.md`. The first line of its reply is the run folder path.
+
+If its reply does not start with a run folder path and end with `run-setup: done`, start a new `run-setup` with `Agent` the same way — the one rule against starting an agent twice does not apply to a run-setup that made no folder. If the second reply fails too, ask the author with `AskUserQuestion` whether to try again or stop, with its reply in the question. On stop, end the run there: there is no run folder, so nothing is logged and `run-summary` is not started. Never start a run without a folder.
 
 If its reply has a `note:` line, show that line to the author once and go on. It does not stop the run.
 
@@ -112,8 +118,8 @@ Start `run-summary` with `Run folder: <path>`, the review rounds used, the cap (
 
 - Start each agent with its own `Agent` call and the correct `subagent_type`; continue it with `SendMessage` thereafter.
 - You never read or write files. Everything reaches you as an agent's reply.
-- Only PLAN agents' questions go to the author. Never answer one yourself.
+- Only PLAN agents' questions and your own (a failed run-setup, a blocked plan, a reached round cap) go to the author, always with `AskUserQuestion`. Never answer a PLAN agent's question yourself.
 - Reviewers report; the building agent fixes. Never ask a reviewer to fix its own findings.
 - The review loop is capped at 2 rounds.
 - Never commit. The author reviews and commits.
-- Never skip `run-setup` or `run-summary`.
+- Never skip `run-setup` or `run-summary` — except `run-summary` when the author stopped the run because no run folder could be made.
